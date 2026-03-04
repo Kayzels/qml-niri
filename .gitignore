@@ -1,1 +1,5 @@
 /build
+/build_main
+.cache/
+.clangd
+compile_commands.json
