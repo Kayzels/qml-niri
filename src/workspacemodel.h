@@ -3,6 +3,7 @@
 #include <QAbstractListModel>
 #include <QJsonObject>
 #include <QQmlEngine>
+#include <qtmetamacros.h>
 
 class Workspace : public QObject
 {
@@ -67,6 +68,8 @@ public:
     QHash<int, QByteArray> roleNames() const override;
     int maxCount() const;
     void setMaxCount(int maxCount);
+
+    Q_INVOKABLE QVariantMap get(int row);
 
 public slots:
     void handleEvent(const QJsonObject &event);

@@ -248,3 +248,17 @@ int WorkspaceModel::findWorkspaceIndex(quint64 id) const
     }
     return -1;
 }
+
+QVariantMap WorkspaceModel::get(int row) {
+    QHash<int, QByteArray> names = roleNames();
+    QHashIterator<int, QByteArray> i(names);
+    QVariantMap res;
+    QModelIndex idx = index(row, 0);
+
+    while (i.hasNext()) {
+        i.next();
+        QVariant data = idx.data(i.key());
+        res[i.value()] = data;
+    }
+    return res;
+}
