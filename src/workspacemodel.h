@@ -4,7 +4,24 @@
 #include <QJsonObject>
 #include <QQmlEngine>
 
-struct Workspace {
+class Workspace : public QObject
+{
+    Q_OBJECT
+    QML_ELEMENT
+    Q_PROPERTY(quint64 id MEMBER id CONSTANT)
+    Q_PROPERTY(quint8 index MEMBER index CONSTANT)
+    Q_PROPERTY(QString name MEMBER name CONSTANT)
+    Q_PROPERTY(QString output MEMBER output CONSTANT)
+    Q_PROPERTY(bool isActive MEMBER isActive CONSTANT)
+    Q_PROPERTY(bool isFocused MEMBER isFocused CONSTANT)
+    Q_PROPERTY(bool isUrgent MEMBER isUrgent CONSTANT)
+    Q_PROPERTY(quint64 activeWindowId MEMBER activeWindowId CONSTANT)
+
+public:
+    explicit Workspace(QObject *parent = nullptr)
+        : QObject(parent), id(-1), index(-1), name(""), output(""), isActive(false),
+          isFocused(false), isUrgent(false), activeWindowId(-1) {}
+
     quint64 id;
     quint8 index;
     QString name;
@@ -35,6 +52,7 @@ public:
     };
 
     explicit WorkspaceModel(QObject *parent = nullptr);
+    ~WorkspaceModel();
 
     int rowCount(const QModelIndex &parent = QModelIndex()) const override;
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
@@ -55,9 +73,9 @@ private:
     void handleWorkspaceUrgencyChanged(quint64 id, bool urgent);
     void handleWorkspaceActiveWindowChanged(quint64 workspaceId, const QJsonValue &activeWindowId);
 
-    Workspace parseWorkspace(const QJsonObject &obj);
+    Workspace * parseWorkspace(const QJsonObject &obj);
     int findWorkspaceIndex(quint64 id) const;
 
-    QList<Workspace> m_workspaces;
+    QList<Workspace *> m_workspaces;
     int m_maxCount = INT_MAX;
 };
