@@ -11,8 +11,7 @@ WorkspaceModel::WorkspaceModel(QObject *parent)
 
 int WorkspaceModel::rowCount(const QModelIndex &parent) const
 {
-    if (parent.isValid())
-        return 0;
+    Q_UNUSED(parent);
     return qMin(m_workspaces.count(), m_maxCount);
 }
 
