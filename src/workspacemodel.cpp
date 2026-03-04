@@ -159,6 +159,7 @@ void WorkspaceModel::handleWorkspaceActivated(quint64 id, bool focused)
             bool becameActive = (i == idx);
             if (m_workspaces[i]->isActive != becameActive) {
                 m_workspaces[i]->isActive = becameActive;
+                m_workspaces[i]->isActiveChanged();
                 // Only emit signal if row is visible
                 if (i < rowCount()) {
                     QModelIndex modelIdx = index(i);
@@ -172,6 +173,7 @@ void WorkspaceModel::handleWorkspaceActivated(quint64 id, bool focused)
             bool becameFocused = (i == idx);
             if (m_workspaces[i]->isFocused != becameFocused) {
                 m_workspaces[i]->isFocused = becameFocused;
+                m_workspaces[i]->isFocusedChanged();
                 // Only emit signal if row is visible
                 if (i < rowCount()) {
                     QModelIndex modelIdx = index(i);
@@ -192,6 +194,7 @@ void WorkspaceModel::handleWorkspaceUrgencyChanged(quint64 id, bool urgent)
 
     if (m_workspaces[idx]->isUrgent != urgent) {
         m_workspaces[idx]->isUrgent = urgent;
+        m_workspaces[idx]->isUrgentChanged();
         // Only emit signal if row is visible
         if (idx < rowCount()) {
             QModelIndex modelIdx = index(idx);
@@ -211,6 +214,7 @@ void WorkspaceModel::handleWorkspaceActiveWindowChanged(quint64 workspaceId, con
     quint64 newActiveWindowId = activeWindowId.isNull() ? 0 : activeWindowId.toInteger();
     if (m_workspaces[idx]->activeWindowId != newActiveWindowId) {
         m_workspaces[idx]->activeWindowId = newActiveWindowId;
+        m_workspaces[idx]->activeWindowIdChanged();
         // Only emit signal if row is visible
         if (idx < rowCount()) {
             QModelIndex modelIdx = index(idx);

@@ -9,13 +9,13 @@ class Workspace : public QObject
     Q_OBJECT
     QML_ELEMENT
     Q_PROPERTY(quint64 id MEMBER id CONSTANT)
-    Q_PROPERTY(quint8 index MEMBER index CONSTANT)
+    Q_PROPERTY(quint8 index MEMBER index NOTIFY indexChanged)
     Q_PROPERTY(QString name MEMBER name CONSTANT)
-    Q_PROPERTY(QString output MEMBER output CONSTANT)
-    Q_PROPERTY(bool isActive MEMBER isActive CONSTANT)
-    Q_PROPERTY(bool isFocused MEMBER isFocused CONSTANT)
-    Q_PROPERTY(bool isUrgent MEMBER isUrgent CONSTANT)
-    Q_PROPERTY(quint64 activeWindowId MEMBER activeWindowId CONSTANT)
+    Q_PROPERTY(QString output MEMBER output NOTIFY outputChanged)
+    Q_PROPERTY(bool isActive MEMBER isActive NOTIFY isActiveChanged)
+    Q_PROPERTY(bool isFocused MEMBER isFocused NOTIFY isFocusedChanged)
+    Q_PROPERTY(bool isUrgent MEMBER isUrgent NOTIFY isUrgentChanged)
+    Q_PROPERTY(quint64 activeWindowId MEMBER activeWindowId NOTIFY activeWindowIdChanged)
 
 public:
     explicit Workspace(QObject *parent = nullptr)
@@ -30,6 +30,14 @@ public:
     bool isFocused;
     bool isUrgent;
     quint64 activeWindowId;
+
+signals:
+    void indexChanged();
+    void outputChanged();
+    void isActiveChanged();
+    void isFocusedChanged();
+    void isUrgentChanged();
+    void activeWindowIdChanged();
 };
 
 class WorkspaceModel : public QAbstractListModel
