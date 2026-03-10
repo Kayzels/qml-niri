@@ -92,4 +92,6 @@ private:
 
     QList<Window*> m_windows;
     Window *m_focusedWindow = nullptr;
+    static bool compareWindows(const Window* a, const Window* b);
+    Window* updateWindow(Window* win, const QJsonObject& obj);
 };

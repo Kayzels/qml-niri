@@ -1,6 +1,7 @@
 #include <algorithm>
 #include <QDebug>
 #include <QJsonArray>
+#include <iterator>
 #include <qtypes.h>
 #include "icon.h"
 #include "logging.h"
@@ -113,11 +114,7 @@ void WindowModel::handleWindowsChanged(const QJsonArray &windows)
         }
     }
 
-    // Sort by window ID for consistent ordering
-    std::sort(m_windows.begin(), m_windows.end(),
-              [](const Window *a, const Window *b) {
-                return a->id < b->id;
-              });
+    std::sort(m_windows.begin(), m_windows.end(), WindowModel::compareWindows);
 
     endResetModel();
     emit countChanged();
@@ -126,20 +123,25 @@ void WindowModel::handleWindowsChanged(const QJsonArray &windows)
 
 void WindowModel::handleWindowOpenedOrChanged(const QJsonObject &windowObj)
 {
-    Window *window = parseWindow(windowObj);
-    int idx = findWindowIndex(window->id);
+    quint64 idValue = windowObj["id"].toInteger();
+    // Window *window = parseWindow(windowObj);
+    int idx = findWindowIndex(idValue);
+
+    Window *window = nullptr;
 
     if (idx == -1) {
         // New window
-        beginInsertRows(QModelIndex(), m_windows.count(), m_windows.count());
-        m_windows.append(window);
+        window = parseWindow(windowObj);
+        auto it = std::lower_bound(m_windows.begin(), m_windows.end(), window, WindowModel::compareWindows);
+        int newIdx = std::distance(m_windows.begin(), it);
+
+        beginInsertRows(QModelIndex(), newIdx, newIdx);
+        m_windows.insert(newIdx, window);
         endInsertRows();
         emit countChanged();
     } else {
-        // Replace existing window pointer. This deallocates and reallocates even for
-        // minor changes (e.g. title updates), but avoids property-by-property copying.
-        delete m_windows[idx];
-        m_windows[idx] = window;
+        window = m_windows.at(idx);
+        window = updateWindow(window, windowObj);
         QModelIndex modelIdx = index(idx);
         emit dataChanged(modelIdx, modelIdx);
     }
@@ -211,8 +213,6 @@ void WindowModel::handleWindowUrgencyChanged(quint64 id, bool urgent)
 
 void WindowModel::handleWindowLayoutsChanged(const QJsonArray &changes)
 {
-    // Window layout changes don't affect the properties we're tracking
-    // This is mostly for position/size which we're not exposing yet
     for (const QJsonValue &entry: changes) {
         const QJsonArray pair = entry.toArray();
         quint64 idValue = pair[0].toInteger();
@@ -230,28 +230,27 @@ void WindowModel::handleWindowLayoutsChanged(const QJsonArray &changes)
         win->layoutChanged();
         emit dataChanged(modelIdx, modelIdx, {LayoutRole});
     }
+
+    for (int i = 0; i < m_windows.size(); ++i) {
+        auto it = std::min_element(m_windows.begin() + i, m_windows.end(), WindowModel::compareWindows);
+        int currentIdx = std::distance(m_windows.begin(), it);
+
+        if (currentIdx != i) {
+            // Tell Qt we are moving the window at currentIdx to position i
+            // The destination for beginMoveRows is the index the row will have
+            // *after* the move.
+            int destination = (currentIdx > i) ? i : i + 1;
+            beginMoveRows(QModelIndex(), currentIdx, currentIdx, QModelIndex(), destination);
+            m_windows.move(currentIdx, i);
+            endMoveRows();
+        }
+    }
 }
 
 Window* WindowModel::parseWindow(const QJsonObject &obj)
 {
     Window *win = new Window(this);
-    win->id = obj["id"].toInteger();
-    win->title = obj["title"].toString();
-    win->appId = obj["app_id"].toString();
-
-    QJsonValue pidValue = obj["pid"];
-    win->pid = pidValue.isNull() ? -1 : pidValue.toInt();
-
-    QJsonValue workspaceIdValue = obj["workspace_id"];
-    win->workspaceId = workspaceIdValue.isNull() ? 0 : workspaceIdValue.toInteger();
-
-    win->isFocused = obj["is_focused"].toBool();
-    win->isFloating = obj["is_floating"].toBool();
-    win->isUrgent = obj["is_urgent"].toBool();
-    win->iconPath = IconLookup::lookup(win->appId);
-    win->layout = obj["layout"].toObject();
-
-    return win;
+    return updateWindow(win, obj);
 }
 
 int WindowModel::findWindowIndex(quint64 id) const
@@ -282,4 +281,55 @@ void WindowModel::updateFocusedWindow()
     if (shouldEmit) {
         emit focusedWindowChanged();
     }
+}
+
+bool WindowModel::compareWindows(const Window* a, const Window* b) {
+    if (a->workspaceId != b->workspaceId) {
+        return a->workspaceId < b->workspaceId;
+    }
+    if (a->isFloating != b->isFloating) {
+        return !a->isFloating; // Non-floating (false) comes before floating (true)
+    }
+
+    QString key = a->isFloating ? "tile_pos_in_workspace_view" : "pos_in_scrolling_layout";
+
+    QJsonArray lPos = a->layout.value(key).toArray();
+    QJsonArray rPos = b->layout.value(key).toArray();
+
+    if (lPos.size() >= 2 && rPos.size() >= 2) {
+        int lx = lPos[0].toInt();
+        int rx = rPos[0].toInt();
+
+        if (lx != rx) {
+            return lx < rx;
+        }
+
+        int ly = lPos[1].toInt();
+        int ry = rPos[1].toInt();
+
+        if (ly != ry) {
+            return ly < ry;
+        }
+    }
+    return a->id < b->id;
+}
+
+Window* WindowModel::updateWindow(Window* win, const QJsonObject& obj) {
+    win->id = obj["id"].toInteger();
+    win->title = obj["title"].toString();
+    win->appId = obj["app_id"].toString();
+
+    QJsonValue pidValue = obj["pid"];
+    win->pid = pidValue.isNull() ? -1 : pidValue.toInt();
+
+    QJsonValue workspaceIdValue = obj["workspace_id"];
+    win->workspaceId = workspaceIdValue.isNull() ? 0 : workspaceIdValue.toInteger();
+
+    win->isFocused = obj["is_focused"].toBool();
+    win->isFloating = obj["is_floating"].toBool();
+    win->isUrgent = obj["is_urgent"].toBool();
+    win->iconPath = IconLookup::lookup(win->appId);
+    win->layout = obj["layout"].toObject();
+
+    return win;
 }
