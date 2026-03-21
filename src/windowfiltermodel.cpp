@@ -1,13 +1,13 @@
 #include <QAbstractItemModel>
-#include "workspacefiltermodel.h"
+#include "windowfiltermodel.h"
 #include "windowmodel.h"
 #include "workspacemodel.h"
 
-WorkspaceModel* WorkspaceFilterModel::workspaceModel() {
+WorkspaceModel* WindowFilterModel::workspaceModel() {
     return m_workspaceModel;
 }
 
-void WorkspaceFilterModel::setWorkspaceModel(WorkspaceModel* model) {
+void WindowFilterModel::setWorkspaceModel(WorkspaceModel* model) {
     if (m_workspaceModel == model) {
         return;
     }
@@ -18,22 +18,22 @@ void WorkspaceFilterModel::setWorkspaceModel(WorkspaceModel* model) {
     m_workspaceModel = model;
     if (m_workspaceModel) {
         connect(m_workspaceModel, &QAbstractItemModel::dataChanged,
-                this, &WorkspaceFilterModel::handleWorkspaceDataChanged);
+                this, &WindowFilterModel::handleWorkspaceDataChanged);
         connect(m_workspaceModel, &QAbstractItemModel::modelReset,
-                this, &WorkspaceFilterModel::handleWorkspaceDataChanged);
+                this, &WindowFilterModel::handleWorkspaceDataChanged);
     }
     emit workspaceModelChanged();
     updateActiveWindowId();
     endFilterChange();
 }
 
-void WorkspaceFilterModel::handleWorkspaceDataChanged() {
+void WindowFilterModel::handleWorkspaceDataChanged() {
     beginFilterChange();
     updateActiveWindowId();
     endFilterChange();
 }
 
-void WorkspaceFilterModel::updateActiveWindowId() {
+void WindowFilterModel::updateActiveWindowId() {
     quint64 newActiveWindowId = 0;
 
     if (m_workspaceModel && !m_targetOutput.isEmpty()) {
@@ -55,11 +55,11 @@ void WorkspaceFilterModel::updateActiveWindowId() {
     }
 }
 
-QString WorkspaceFilterModel::targetOutput() const {
+QString WindowFilterModel::targetOutput() const {
     return m_targetOutput;
 }
 
-void WorkspaceFilterModel::setTargetOutput(const QString& output) {
+void WindowFilterModel::setTargetOutput(const QString& output) {
     if (m_targetOutput == output) {
         return;
     }
@@ -70,11 +70,11 @@ void WorkspaceFilterModel::setTargetOutput(const QString& output) {
     endFilterChange();
 }
 
-quint64 WorkspaceFilterModel::activeWindowId() const {
+quint64 WindowFilterModel::activeWindowId() const {
     return m_activeWindowId;
 }
 
-bool WorkspaceFilterModel::filterAcceptsRow(int source_row, const QModelIndex& source_parent) const {
+bool WindowFilterModel::filterAcceptsRow(int source_row, const QModelIndex& source_parent) const {
     if (!m_workspaceModel || m_targetOutput.isEmpty() || !sourceModel()) {
         return false;
     }

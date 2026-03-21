@@ -3,7 +3,7 @@
 #include <QAbstractItemModel>
 #include "workspacemodel.h"
 
-class WorkspaceFilterModel : public QSortFilterProxyModel
+class WindowFilterModel : public QSortFilterProxyModel
 {
     Q_OBJECT
     QML_ELEMENT
@@ -12,7 +12,7 @@ class WorkspaceFilterModel : public QSortFilterProxyModel
     Q_PROPERTY(quint64 activeWindowId READ activeWindowId NOTIFY activeWindowIdChanged)
 
 public:
-    explicit WorkspaceFilterModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent), m_targetOutput(""), m_activeWindowId(-1) {}
+    explicit WindowFilterModel(QObject* parent = nullptr) : QSortFilterProxyModel(parent), m_targetOutput(""), m_activeWindowId(-1) {}
     WorkspaceModel* workspaceModel();
     void setWorkspaceModel(WorkspaceModel* model);
     QString targetOutput() const;
