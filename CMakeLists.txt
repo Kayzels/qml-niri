@@ -27,6 +27,7 @@ qt_add_qml_module(Niri
         src/windowmodel.h src/windowmodel.cpp
         src/workspacemodel.h src/workspacemodel.cpp
         src/windowfiltermodel.h src/windowfiltermodel.cpp
+        src/workspacefiltermodel.h src/workspacefiltermodel.cpp
     OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/Niri
 )
 
