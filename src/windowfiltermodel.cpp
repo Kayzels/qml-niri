@@ -2,12 +2,13 @@
 #include "windowfiltermodel.h"
 #include "windowmodel.h"
 #include "workspacemodel.h"
+#include "workspacefiltermodel.h"
 
-WorkspaceModel* WindowFilterModel::workspaceModel() {
+WorkspaceFilterModel* WindowFilterModel::workspaceModel() {
     return m_workspaceModel;
 }
 
-void WindowFilterModel::setWorkspaceModel(WorkspaceModel* model) {
+void WindowFilterModel::setWorkspaceModel(WorkspaceFilterModel* model) {
     if (m_workspaceModel == model) {
         return;
     }
@@ -36,13 +37,12 @@ void WindowFilterModel::handleWorkspaceDataChanged() {
 void WindowFilterModel::updateActiveWindowId() {
     quint64 newActiveWindowId = 0;
 
-    if (m_workspaceModel && !m_targetOutput.isEmpty()) {
+    if (m_workspaceModel && m_targetWorkspaceId != 0) {
         for (int i = 0; i < m_workspaceModel->rowCount(); ++i) {
             QModelIndex idx = m_workspaceModel->index(i, 0);
-            QString output = m_workspaceModel->data(idx, WorkspaceModel::OutputRole).toString();
             bool isActive = m_workspaceModel->data(idx, WorkspaceModel::IsActiveRole).toBool();
 
-            if (output == m_targetOutput && isActive) {
+            if (isActive) {
                 newActiveWindowId = m_workspaceModel->data(idx, WorkspaceModel::ActiveWindowIdRole).toULongLong();
                 break;
             }
@@ -55,17 +55,17 @@ void WindowFilterModel::updateActiveWindowId() {
     }
 }
 
-QString WindowFilterModel::targetOutput() const {
-    return m_targetOutput;
+quint64 WindowFilterModel::targetWorkspaceId() const {
+    return m_targetWorkspaceId;
 }
 
-void WindowFilterModel::setTargetOutput(const QString& output) {
-    if (m_targetOutput == output) {
+void WindowFilterModel::setTargetWorkspaceId(const quint64 workspaceId) {
+    if (m_targetWorkspaceId == workspaceId) {
         return;
     }
     beginFilterChange();
-    m_targetOutput = output;
-    emit targetOutputChanged();
+    m_targetWorkspaceId = workspaceId;
+    emit targetWorkspaceIdChanged();
     updateActiveWindowId();
     endFilterChange();
 }
@@ -75,21 +75,12 @@ quint64 WindowFilterModel::activeWindowId() const {
 }
 
 bool WindowFilterModel::filterAcceptsRow(int source_row, const QModelIndex& source_parent) const {
-    if (!m_workspaceModel || m_targetOutput.isEmpty() || !sourceModel()) {
+    if (!m_workspaceModel || m_targetWorkspaceId == 0 || !sourceModel()) {
         return false;
     }
 
     QModelIndex windowIdx = sourceModel()->index(source_row, 0, source_parent);
     quint64 workspaceId = sourceModel()->data(windowIdx, WindowModel::WorkspaceIdRole).toULongLong();
 
-    for (int i = 0; i < m_workspaceModel->rowCount(); ++i) {
-        QModelIndex wsIdx = m_workspaceModel->index(i, 0);
-        if (m_workspaceModel->data(wsIdx, WorkspaceModel::IdRole).toULongLong() == workspaceId) {
-            QString wsOutput = m_workspaceModel->data(wsIdx, WorkspaceModel::OutputRole).toString();
-            bool wsActive = m_workspaceModel->data(wsIdx, WorkspaceModel::IsActiveRole).toBool();
-            return (wsOutput == m_targetOutput && wsActive);
-        }
-    }
-
-    return false;
+    return workspaceId == m_targetWorkspaceId;
 }
