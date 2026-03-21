@@ -50,17 +50,16 @@ void WorkspaceFilterModel::handleSourceDataChanged(const QModelIndex& topLeft, c
 }
 
 void WorkspaceFilterModel::updateActiveWorkspaceId() {
-    auto *src = sourceModel();
-    if (!src) {
+    if (!sourceModel()) {
         return;
     }
     quint64 newActiveWorkspaceId = 0;
 
-    for (int i = 0; i < src->rowCount(); ++i) {
-        QModelIndex idx = src->index(i, 0);
-        bool isActive = src->data(idx, WorkspaceModel::IsActiveRole).toBool();
+    for (int i = 0; i < rowCount(); ++i) {
+        QModelIndex idx = index(i, 0);
+        bool isActive = data(idx, WorkspaceModel::IsActiveRole).toBool();
         if (isActive) {
-            newActiveWorkspaceId = src->data(idx, WorkspaceModel::IdRole).toLongLong();
+            newActiveWorkspaceId = data(idx, WorkspaceModel::IdRole).toLongLong();
             break;
         }
     }
